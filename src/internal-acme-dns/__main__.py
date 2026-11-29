@@ -19,7 +19,7 @@ if "LOCAL_ACME_DNS_CONFIG_FILE" in os.environ:
 else:
     config_file = Path("/etc/acme/config.toml")
 
-zone_id = int(datetime.datetime.now().strftime('%Y%M%d'))
+zone_id = int(datetime.datetime.now().strftime('%Y%m%d'))
 
 
 class ValidationResolver(dnslib.server.BaseResolver):
@@ -34,7 +34,7 @@ class ValidationResolver(dnslib.server.BaseResolver):
         """Reply to DNS entries with NXDOMAIN or proper TXT records."""
         reply = request.reply()
         qname = request.q.qname
-        qtype = dnslib.QTYPE[request.q.qtype]
+        qtype = dnslib.QTYPE.get(request.q.qtype, "")
 
         config = toml.load(config_file)
 
@@ -117,7 +117,7 @@ class VerificationEndpoints(BaseHTTPRequestHandler):
             self.end_headers()
             return
         if auth_header_tokens[0] != "Basic":
-            self.send_error(401, expain="Non-basic auth authorization attempted")
+            self.send_error(401, explain="Non-basic auth authorization attempted")
             self.end_headers()
             return
 
@@ -147,13 +147,13 @@ class VerificationEndpoints(BaseHTTPRequestHandler):
         try:
             content_len = int(self.headers["content-length"])
             request_json = json.loads(self.rfile.read(content_len))
-            requested_domain = request_json["fqdn"]
+            requested_domain = request_json["fqdn"].lower()
             txt_value = request_json["value"]
         except json.JSONDecodeError:
             self.send_error(400, explain="Could not decode JSON")
             self.end_headers()
             return
-        except KeyError:
+        except (KeyError, AttributeError, TypeError):
             self.send_error(400, explain="Missing at least one of the fqdn/value keyvals")
             self.end_headers()
             return
@@ -177,6 +177,7 @@ class VerificationEndpoints(BaseHTTPRequestHandler):
         else:
             self.send_error(404)
             self.end_headers()
+            return
         self.send_response(200)
         self.end_headers()
 
