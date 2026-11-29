@@ -1,3 +1,7 @@
+domain = "subdomain.example.com"
+nameserver = "subdomaindns.example.com."
+admin_email = "test.example.com"
+
 [api_keys.alpha]
 key = "asdfasdfasdfasdf"
 domains = [
